@@ -1,0 +1,423 @@
+package com.example.myapplication;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Locale;
+
+public class MainActivity extends AppCompatActivity {
+
+    Spinner spKolejka;
+    Spinner spDom;
+    Spinner spWyjazd;
+    Spinner spZespol;
+    Spinner spLiczba;
+
+    EditText etGoleDom;
+    EditText etGoleWyjazd;
+
+    Button btnZapisz;
+    Button btnPokaz;
+
+    TextView tvMecze;
+    TextView tvPodsumowanie;
+
+    String nazwaPliku = "wyniki.txt";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        spKolejka = findViewById(R.id.spKolejka);
+        spDom = findViewById(R.id.spDom);
+        spWyjazd = findViewById(R.id.spWyjazd);
+        spZespol = findViewById(R.id.spZespol);
+        spLiczba = findViewById(R.id.spLiczba);
+
+        etGoleDom = findViewById(R.id.etGoleDom);
+        etGoleWyjazd = findViewById(R.id.etGoleWyjazd);
+
+        btnZapisz = findViewById(R.id.btnZapisz);
+        btnPokaz = findViewById(R.id.btnPokaz);
+
+        tvMecze = findViewById(R.id.tvMecze);
+        tvPodsumowanie = findViewById(R.id.tvPodsumowanie);
+
+        przygotujSpinnery();
+
+        btnZapisz.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                zapiszMecz();
+            }
+        });
+
+        btnPokaz.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                pokazWyniki();
+            }
+        });
+    }
+
+    private void przygotujSpinnery() {
+
+        String[] kolejki = {
+                "1","2","3","4","5","6","7","8","9","10"
+        };
+
+        String[] druzyny = {
+                "Arsenal",
+                "Aston Villa",
+                "Bournemouth",
+                "Brentford",
+                "Brighton",
+                "Chelsea",
+                "Crystal Palace",
+                "Everton",
+                "Fulham",
+                "Ipswich Town",
+                "Leicester City",
+                "Liverpool",
+                "Manchester City",
+                "Manchester United",
+                "Newcastle United",
+                "Nottingham Forest",
+                "Southampton",
+                "Tottenham",
+                "West Ham",
+                "Wolverhampton"
+        };
+
+        String[] liczby = {
+                "1","2","3","4","5","10"
+        };
+
+        ArrayAdapter<String> adapterKolejki =
+                new ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item,
+                        kolejki);
+
+        adapterKolejki.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+
+        spKolejka.setAdapter(adapterKolejki);
+
+        ArrayAdapter<String> adapterDruzyny =
+                new ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item,
+                        druzyny);
+
+        adapterDruzyny.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+
+        spDom.setAdapter(adapterDruzyny);
+        spWyjazd.setAdapter(adapterDruzyny);
+        spZespol.setAdapter(adapterDruzyny);
+
+        ArrayAdapter<String> adapterLiczby =
+                new ArrayAdapter<>(this,
+                        android.R.layout.simple_spinner_item,
+                        liczby);
+
+        adapterLiczby.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+
+        spLiczba.setAdapter(adapterLiczby);
+    }
+
+    private void zapiszMecz() {
+
+        String kolejka = spKolejka.getSelectedItem().toString();
+        String dom = spDom.getSelectedItem().toString();
+        String wyjazd = spWyjazd.getSelectedItem().toString();
+
+        if (dom.equals(wyjazd)) {
+            Toast.makeText(this,
+                    "Druzyny musza byc rozne",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String goleDom = etGoleDom.getText().toString();
+        String goleWyjazd = etGoleWyjazd.getText().toString();
+
+        if (goleDom.equals("") || goleWyjazd.equals("")) {
+            Toast.makeText(this,
+                    "Podaj wynik",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String rekord =
+                kolejka + ";" +
+                        dom + ";" +
+                        wyjazd + ";" +
+                        goleDom + ";" +
+                        goleWyjazd + "\n";
+
+        try {
+
+            FileOutputStream plik =
+                    openFileOutput(nazwaPliku, MODE_APPEND);
+
+            plik.write(rekord.getBytes());
+
+            plik.close();
+
+            Toast.makeText(this,
+                    "Zapisano wynik",
+                    Toast.LENGTH_SHORT).show();
+
+            etGoleDom.setText("");
+            etGoleWyjazd.setText("");
+
+        } catch (Exception e) {
+
+            Toast.makeText(this,
+                    "Blad zapisu",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void pokazWyniki() {
+
+        String zespol =
+                spZespol.getSelectedItem().toString();
+
+        int ile =
+                Integer.parseInt(
+                        spLiczba.getSelectedItem().toString());
+
+        ArrayList<String> mecze = new ArrayList<>();
+
+        int wygrane = 0;
+        int remisy = 0;
+        int porazki = 0;
+
+        try {
+
+            FileInputStream plik =
+                    openFileInput(nazwaPliku);
+
+            BufferedReader reader =
+                    new BufferedReader(
+                            new InputStreamReader(plik));
+
+            String linia;
+
+            while ((linia = reader.readLine()) != null) {
+
+                String[] dane = linia.split(";");
+
+                String dom = dane[1];
+                String wyjazd = dane[2];
+
+                int goleDom =
+                        Integer.parseInt(dane[3]);
+
+                int goleWyjazd =
+                        Integer.parseInt(dane[4]);
+
+                if (dom.equals(zespol) ||
+                        wyjazd.equals(zespol)) {
+
+                    mecze.add(linia);
+
+                    if (dom.equals(zespol)) {
+
+                        if (goleDom > goleWyjazd) {
+                            wygrane++;
+                        } else if (goleDom == goleWyjazd) {
+                            remisy++;
+                        } else {
+                            porazki++;
+                        }
+
+                    } else {
+
+                        if (goleWyjazd > goleDom) {
+                            wygrane++;
+                        } else if (goleWyjazd == goleDom) {
+                            remisy++;
+                        } else {
+                            porazki++;
+                        }
+                    }
+                }
+            }
+
+            reader.close();
+
+        } catch (Exception e) {
+
+            Toast.makeText(this,
+                    "Brak zapisanych danych",
+                    Toast.LENGTH_SHORT).show();
+        }
+
+        String tekst = "";
+
+        int start = mecze.size() - ile;
+
+        if (start < 0) {
+            start = 0;
+        }
+
+        for (int i = start; i < mecze.size(); i++) {
+            tekst = tekst + mecze.get(i) + "\n";
+        }
+
+        tvMecze.setText(tekst);
+
+        int suma = wygrane + remisy + porazki;
+
+        double procentWygranych = 0;
+        double procentRemisow = 0;
+        double procentPorazek = 0;
+
+        if (suma > 0) {
+
+            procentWygranych =
+                    wygrane * 100.0 / suma;
+
+            procentRemisow =
+                    remisy * 100.0 / suma;
+
+            procentPorazek =
+                    porazki * 100.0 / suma;
+        }
+
+        String podsumowanie =
+                "Liczba meczow: " + suma +
+                        "\nWygrane: " + wygrane +
+                        " (" + String.format(Locale.US, "%.1f", procentWygranych) + "%)" +
+                        "\nRemisy: " + remisy +
+                        " (" + String.format(Locale.US, "%.1f", procentRemisow) + "%)" +
+                        "\nPorazki: " + porazki +
+                        " (" + String.format(Locale.US, "%.1f", procentPorazek) + "%)";
+
+        tvPodsumowanie.setText(podsumowanie);
+    }
+}
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Wyniki Premier League"
+            android:textSize="28sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Liga: Premier League"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Dodawanie wyniku"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:layout_marginTop="20dp"/>
+
+        <Spinner
+            android:id="@+id/spKolejka"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <Spinner
+            android:id="@+id/spDom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <Spinner
+            android:id="@+id/spWyjazd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <EditText
+            android:id="@+id/etGoleDom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Gole gospodarzy"
+            android:inputType="number"/>
+
+        <EditText
+            android:id="@+id/etGoleWyjazd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Gole gości"
+            android:inputType="number"/>
+
+        <Button
+            android:id="@+id/btnZapisz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Zapisz wynik"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Wyniki wybranego zespołu"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:layout_marginTop="20dp"/>
+
+        <Spinner
+            android:id="@+id/spZespol"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <Spinner
+            android:id="@+id/spLiczba"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <Button
+            android:id="@+id/btnPokaz"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pokaż wyniki"/>
+
+        <TextView
+            android:id="@+id/tvMecze"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="10dp"/>
+
+        <TextView
+            android:id="@+id/tvPodsumowanie"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="10dp"/>
+
+    </LinearLayout>
+
+</ScrollView>
